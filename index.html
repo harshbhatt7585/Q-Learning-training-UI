@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tabular Q-Learning — Visual Demo</title>
+  <style>
+    :root{
+      --bg-dark:#0a0e1a;
+      --bg-mid:#0f1724;
+      --card-bg:#1a1f2e;
+      --card-border:rgba(99,179,237,0.1);
+      --accent:#00d4ff;
+      --accent-glow:rgba(0,212,255,0.3);
+      --accent-dark:#0096c7;
+      --success:#10b981;
+      --warning:#f59e0b;
+      --danger:#ef4444;
+      --muted:#94a3b8;
+      --text:#e2e8f0;
+      --text-bright:#f8fafc;
+    }
+
+    *{box-sizing:border-box}
+
+    html,body{
+      height:100%;
+      margin:0;
+      font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;
+      background:radial-gradient(ellipse at top, #1e2745 0%, #0a0e1a 50%, #050810 100%);
+      color:var(--text);
+      overflow-x:hidden;
+    }
+
+    .app{
+      display:grid;
+      grid-template-columns:440px 1fr;
+      gap:24px;
+      padding:24px;
+      max-width:1400px;
+      margin:0 auto;
+      min-height:100vh;
+    }
+
+    .panel{
+      background:rgba(26,31,46,0.95);
+      backdrop-filter:blur(10px);
+      padding:28px;
+      border-radius:20px;
+      border:1px solid rgba(99,179,237,0.15);
+      box-shadow:0 10px 40px rgba(0,0,0,0.5),
+                 0 0 0 1px rgba(0,212,255,0.08),
+                 inset 0 1px 0 rgba(255,255,255,0.03);
+    }
+
+    h1{
+      margin:0 0 12px;
+      font-size:32px;
+      font-weight:700;
+      color:var(--accent);
+      letter-spacing:-0.5px;
+    }
+
+    p.small{
+      color:var(--muted);
+      font-size:14px;
+      margin:0 0 20px;
+      line-height:1.6;
+    }
+
+    .controls{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    button{
+      background:rgba(255,255,255,0.05);
+      border:1px solid rgba(255,255,255,0.15);
+      color:var(--text);
+      padding:12px 20px;
+      border-radius:12px;
+      cursor:pointer;
+      font-size:14px;
+      font-weight:500;
+      box-shadow:0 4px 12px rgba(0,0,0,0.2),
+                 inset 0 1px 0 rgba(255,255,255,0.1);
+    }
+
+    button.primary{
+      background:var(--accent);
+      color:#000;
+      border:0;
+      font-weight:600;
+      box-shadow:0 4px 12px rgba(0,0,0,0.3),
+                 inset 0 1px 0 rgba(255,255,255,0.3);
+    }
+
+    #fastTrainBtn{
+      background:var(--accent);
+      color:#000;
+      font-size:15px;
+      margin-top:8px;
+      box-shadow:0 4px 12px rgba(0,0,0,0.3),
+                 inset 0 1px 0 rgba(255,255,255,0.3);
+    }
+
+    label{
+      display:block;
+      font-size:13px;
+      font-weight:600;
+      color:var(--text);
+      margin:16px 0 8px;
+      text-transform:uppercase;
+      letter-spacing:0.5px;
+    }
+
+    label span{
+      float:right;
+      color:var(--accent);
+      font-weight:700;
+      font-size:14px;
+    }
+
+    /* left panel layout */
+    .left{width:440px}
+
+    .stats-grid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:12px;
+      margin-bottom:20px;
+    }
+
+    .stat-card{
+      background:rgba(0,212,255,0.1);
+      border:1px solid rgba(0,212,255,0.3);
+      border-radius:16px;
+      padding:20px;
+      text-align:center;
+      box-shadow:0 4px 12px rgba(0,0,0,0.3),
+                 inset 0 1px 0 rgba(255,255,255,0.1);
+    }
+
+    .stat-label{
+      font-size:12px;
+      color:var(--muted);
+      text-transform:uppercase;
+      letter-spacing:0.5px;
+      margin-bottom:8px;
+      font-weight:600;
+    }
+
+    .stat-value{
+      font-size:36px;
+      font-weight:700;
+      color:var(--accent);
+      line-height:1;
+    }
+
+    .setting{margin-bottom:12px}
+    .row{display:flex;gap:12px;align-items:center}
+
+    input[type=range]{
+      width:100%;
+      height:8px;
+      border-radius:4px;
+      background:rgba(255,255,255,0.08);
+      outline:none;
+      -webkit-appearance:none;
+      box-shadow:inset 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    input[type=range]::-webkit-slider-thumb{
+      -webkit-appearance:none;
+      appearance:none;
+      width:20px;
+      height:20px;
+      border-radius:50%;
+      background:var(--accent);
+      cursor:pointer;
+      box-shadow:0 3px 10px rgba(0,212,255,0.5),
+                 0 0 0 2px rgba(0,212,255,0.3),
+                 inset 0 1px 0 rgba(255,255,255,0.4);
+    }
+
+    input[type=range]::-moz-range-thumb{
+      width:20px;
+      height:20px;
+      border-radius:50%;
+      background:var(--accent);
+      cursor:pointer;
+      border:0;
+      box-shadow:0 3px 10px rgba(0,212,255,0.5),
+                 0 0 0 2px rgba(0,212,255,0.3),
+                 inset 0 1px 0 rgba(255,255,255,0.4);
+    }
+
+    .small-box{
+      background:rgba(0,212,255,0.05);
+      border:1px solid rgba(0,212,255,0.2);
+      padding:18px;
+      border-radius:14px;
+      box-shadow:0 4px 16px rgba(0,0,0,0.2),
+                 inset 0 1px 0 rgba(255,255,255,0.05);
+    }
+
+    /* canvas area */
+    .canvas-wrap{
+      display:flex;
+      flex-direction:column;
+      gap:20px;
+    }
+
+    #gridCanvas{
+      background:linear-gradient(135deg, #0f1a2e 0%, #0a1220 100%);
+      border-radius:20px;
+      border:1px solid rgba(99,179,237,0.2);
+      box-shadow:0 10px 40px rgba(0,0,0,0.6),
+                 0 0 0 1px rgba(0,212,255,0.1),
+                 inset 0 2px 0 rgba(255,255,255,0.05);
+      display:block;
+    }
+
+    #rewardGraph{
+      background:linear-gradient(135deg, #0f1a2e 0%, #0a1220 100%);
+      border-radius:16px;
+      border:1px solid rgba(99,179,237,0.2);
+      box-shadow:0 6px 24px rgba(0,0,0,0.5),
+                 0 0 0 1px rgba(0,212,255,0.1),
+                 inset 0 1px 0 rgba(255,255,255,0.05);
+      display:block;
+      width:100%;
+    }
+
+    /* Q-table display */
+    .qtable-container{
+      flex:1;
+    }
+
+    .qtable{
+      overflow:auto;
+      max-height:500px;
+      border-radius:14px;
+      border:1px solid rgba(99,179,237,0.2);
+      box-shadow:0 4px 16px rgba(0,0,0,0.3),
+                 inset 0 1px 0 rgba(0,212,255,0.05);
+    }
+
+    .qtable::-webkit-scrollbar{
+      width:10px;
+      height:10px;
+    }
+
+    .qtable::-webkit-scrollbar-track{
+      background:rgba(0,0,0,0.2);
+      border-radius:5px;
+    }
+
+    .qtable::-webkit-scrollbar-thumb{
+      background:var(--accent);
+      border-radius:5px;
+      box-shadow:0 2px 6px rgba(0,212,255,0.3),
+                 inset 0 1px 0 rgba(255,255,255,0.2);
+    }
+
+    table{
+      border-collapse:collapse;
+      width:100%;
+    }
+
+    th,td{
+      padding:12px;
+      border-bottom:1px solid rgba(255,255,255,0.05);
+      font-size:13px;
+    }
+
+    th{
+      position:sticky;
+      top:0;
+      background:rgba(0,212,255,0.15);
+      color:var(--accent);
+      font-weight:600;
+      text-transform:uppercase;
+      letter-spacing:0.5px;
+      font-size:11px;
+      backdrop-filter:blur(10px);
+      z-index:10;
+      box-shadow:0 2px 8px rgba(0,0,0,0.2),
+                 inset 0 1px 0 rgba(255,255,255,0.1);
+    }
+
+    .cell-vals{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:6px;
+    }
+
+    .val{
+      font-size:11px;
+      padding:10px;
+      border-radius:10px;
+      background:rgba(255,255,255,0.04);
+      text-align:center;
+      border:1px solid rgba(255,255,255,0.06);
+      box-shadow:0 2px 6px rgba(0,0,0,0.15),
+                 inset 0 1px 0 rgba(255,255,255,0.05);
+    }
+
+    .rewards-box{
+      width:280px;
+    }
+
+    .reward-item{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin:12px 0;
+      padding:14px;
+      background:rgba(255,255,255,0.04);
+      border-radius:10px;
+      border:1px solid rgba(255,255,255,0.08);
+      box-shadow:0 2px 8px rgba(0,0,0,0.15),
+                 inset 0 1px 0 rgba(255,255,255,0.05);
+    }
+
+    .reward-item strong{
+      color:var(--accent);
+      font-size:18px;
+      font-weight:700;
+    }
+
+    footer{
+      color:var(--muted);
+      font-size:13px;
+      margin-top:20px;
+      padding:16px;
+      border-top:1px solid rgba(255,255,255,0.1);
+      background:rgba(0,0,0,0.15);
+      border-radius:12px;
+      box-shadow:inset 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    .legend{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      margin-bottom:8px;
+    }
+
+    .dot{
+      width:16px;
+      height:16px;
+      border-radius:50%;
+      box-shadow:0 0 12px currentColor,
+                 inset 0 1px 0 rgba(255,255,255,0.3);
+    }
+
+    .dot.agent{
+      background:var(--accent);
+      box-shadow:0 0 16px var(--accent),
+                 0 0 0 2px rgba(0,212,255,0.3),
+                 inset 0 1px 0 rgba(255,255,255,0.4);
+    }
+
+    h3{
+      margin:0 0 16px;
+      font-size:17px;
+      font-weight:600;
+      color:var(--text-bright);
+      text-shadow:0 2px 8px rgba(0,212,255,0.2);
+    }
+
+    .bottom-section{
+      display:flex;
+      gap:20px;
+      align-items:flex-start;
+    }
+
+    @keyframes pulse{
+      0%, 100%{opacity:1}
+      50%{opacity:0.7}
+    }
+
+    .running .stat-value{
+      animation:pulse 1.5s ease-in-out infinite;
+    }
+
+    @media (max-width:1200px){
+      .app{
+        grid-template-columns:1fr;
+      }
+      .left{
+        width:auto;
+      }
+      .bottom-section{
+        flex-direction:column;
+      }
+      .rewards-box{
+        width:100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="panel left">
+      <h1>Q-Learning Training</h1>
+      <p class="small">Watch an agent learn to navigate a 4×4 grid using Q-learning with ε-greedy exploration. The agent discovers the optimal path from start to goal through trial and error.</p>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Episode</div> 
+          <div class="stat-value" id="episode">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Step</div>
+          <div class="stat-value" id="step">0</div>
+        </div>
+      </div>
+
+      <div class="stat-card" style="margin-bottom:20px">
+        <div class="stat-label">Average Reward (Last 10)</div>
+        <div class="stat-value" id="avgReward" style="font-size:24px">--</div>
+      </div>
+
+      <div class="controls">
+        <button id="startBtn" class="primary">▶ Start Training</button>
+        <button id="pauseBtn">⏸ Pause</button>
+        <button id="resetBtn">↻ Reset</button>
+        <button id="oneStepBtn">→ One Step</button>
+      </div>
+
+      <div class="controls">
+        <button id="fastTrainBtn" class="primary" style="width:100%">⚡ Fast Training Mode</button>
+      </div>
+
+      <label>Learning rate (α) <span id="alphaVal">0.3</span></label>
+      <input id="alpha" type="range" min="0.01" max="1" step="0.01" value="0.3">
+
+      <label>Discount factor (γ) <span id="gammaVal">0.99</span></label>
+      <input id="gamma" type="range" min="0" max="1" step="0.01" value="0.99">
+
+      <label>Exploration (ε) <span id="epsilonVal">0.3</span></label>
+      <input id="epsilon" type="range" min="0" max="1" step="0.01" value="0.3">
+
+      <label>Speed (ms per step) <span id="speedVal">50</span></label>
+      <input id="speed" type="range" min="10" max="500" step="10" value="50">
+
+      <label>Quick Policy Presets</label>
+      <div class="controls">
+        <button id="policyRandom">Random</button>
+        <button id="policyEps">Balanced</button>
+        <button id="policyGreedy">Greedy</button>
+      </div>
+
+      <footer>
+        <div class="legend"><div class="dot agent"></div> Agent Position</div>
+        <strong>Tip:</strong> Start with high ε (exploration), then reduce it to see the agent exploit learned knowledge.
+      </footer>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="gridCanvas" width="700" height="500"></canvas>
+
+        <canvas id="rewardGraph" width="900" height="200"></canvas>
+        
+      <div class="bottom-section">
+        <div class="qtable-container">
+          <h3>Q-Table Values</h3>
+          <div class="qtable small-box">
+            <table>
+              <thead><tr><th>State (r,c)</th><th>Q-values [↑, →, ↓, ←]</th></tr></thead>
+              <tbody id="qTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="rewards-box">
+          <h3>Environment Rewards</h3>
+          <div class="small-box">
+            <div class="reward-item">
+              <span>Goal:</span>
+              <strong id="goalR">+1</strong>
+            </div>
+            <div class="reward-item">
+              <span>Step:</span>
+              <strong id="stepR">0</strong>
+            </div>
+            <div class="reward-item">
+              <span>Wall:</span>
+              <strong id="wallR">-1</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="qlearning.js"></script>
+
+</body>
+</html>
